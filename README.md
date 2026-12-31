@@ -115,7 +115,10 @@ Every score and statement is worked out from your own data with a stated rule;
 
 Readiness, sleep score, day load and energy are Health Hub's own calculations
 (`core/metrics.py`); the band's readings are estimates, not medical
-measurements.
+measurements. The sleep score and readiness rate how well you slept and
+recovered, not when: a good night an hour earlier or later scores the same.
+Sleep regularity is measured over 30 days on the Longevity tab instead. The
+bedtime guide is your usual wake time minus your sleep goal.
 
 ## Sync now
 

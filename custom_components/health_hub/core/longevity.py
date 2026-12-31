@@ -616,7 +616,7 @@ class Longevity:
         action = None
         if dur["rating"] in (LOW, FAIR):
             gap = 420 - dur["value"]
-            action = f"Averaging {dur['value'] // 60} h {dur['value'] % 60:02d} m asleep: getting to bed about {max(5, round(gap / 5) * 5)} minutes earlier would reach 7 h (your target is in bed by {self.settings.bed_target})."
+            action = f"Averaging {dur['value'] // 60} h {dur['value'] % 60:02d} m asleep: getting to bed about {max(5, round(gap / 5) * 5)} minutes earlier would reach 7 h (for your wake time and sleep goal, that's in bed by {self.settings.bedtime})."
         elif reg["rating"] in (LOW, FAIR):
             spread = reg["detail"]["wake_spread_min"]
             action = (f"Your wake time varies by about ±{spread} minutes. " if spread else "") + "Getting up at the same time every day, weekends included, is the most direct way to raise regularity."

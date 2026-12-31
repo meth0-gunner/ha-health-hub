@@ -71,39 +71,30 @@ def resting_hr_trend(days: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 def bedtime_drift(days: list[dict[str, Any]], settings: Settings) -> dict[str, Any] | None:
-    beds = [d["night"]["bed_from_noon"] if d["night"] else None for d in days]
-    week = [b for b in beds[-7:] if b is not None]
-    last = [b for b in beds[-14:-7] if b is not None]
-    if len(week) < 4:
+    """Later nights, shown only when they're costing sleep.
+
+    A shift on its own isn't scored: going to bed and getting up an hour later
+    (or earlier) is fine if the sleep is as long. This fires when bedtimes moved
+    later and time asleep fell with them.
+    """
+    nights = [d["night"] if d["night"] else None for d in days]
+    week = [n for n in nights[-7:] if n]
+    last = [n for n in nights[-14:-7] if n]
+    if len(week) < 4 or len(last) < 4:
         return None
-    w = statistics.fmean(week)
-    target = (settings.bed_minutes - 720) % 1440
-    vs_last = w - statistics.fmean(last) if len(last) >= 4 else None
-    vs_target = w - target
-    if (vs_last is not None and vs_last >= 30) or vs_target >= 30:
-        parts = []
-        if vs_last is not None and vs_last >= 30:
-            parts.append(f"{_dur(vs_last)} later than last week")
-        if vs_target >= 30:
-            parts.append(f"{_dur(vs_target)} past your target")
-        return insight(
-            "bedtime_drift", "watch", "moon", "Bedtimes are drifting later.",
-            f"Average {_clock(w)} this week, " + " and ".join(parts) + ".",
-            "Shown when this week's average time you fell asleep is 30 minutes or more later than last week's, or than your bedtime target.",
-            f"This week {_clock(w)}"
-            + (f" · last week {_clock(statistics.fmean(last))}" if len(last) >= 4 else "")
-            + f" · target {_clock(target)}.",
-            ["sleep_regularity"],
-            "In a large UK Biobank study, people with more regular sleep times had a lower risk of death, separately from how long they slept. It shows a link, not proof of cause.",
-        )
-    if vs_last is not None and vs_last <= -30:
-        return insight(
-            "bedtime_earlier", "good", "moon", "Earlier nights this week.",
-            f"Average {_clock(w)}, {_dur(-vs_last)} earlier than last week.",
-            "Shown when this week's average time you fell asleep is 30 minutes or more earlier than last week's.",
-            f"This week {_clock(w)} · last week {_clock(statistics.fmean(last))}.",
-        )
-    return None
+    bed_w = statistics.fmean(n["bed_from_noon"] for n in week)
+    bed_l = statistics.fmean(n["bed_from_noon"] for n in last)
+    slept_w = statistics.fmean(n["asleep_min"] for n in week)
+    slept_l = statistics.fmean(n["asleep_min"] for n in last)
+    later, shorter = bed_w - bed_l, slept_l - slept_w
+    if later < 30 or shorter < 20:
+        return None
+    return insight(
+        "bedtime_drift", "watch", "moon", "Later nights are costing sleep.",
+        f"You fell asleep {_dur(later)} later on average this week and slept {_dur(shorter)} less a night than last week.",
+        "Shown when this week's average time you fell asleep is 30 minutes or more later than last week's and you slept 20 minutes or more less a night. A change of routine on its own isn't flagged.",
+        f"This week {_clock(bed_w)}, {_dur(slept_w)} asleep · last week {_clock(bed_l)}, {_dur(slept_l)} asleep.",
+    )
 
 
 def stress_peak(days: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -210,7 +201,7 @@ def early_nights(days: list[dict[str, Any]], settings: Settings) -> dict[str, An
     return insight(
         "early_nights", "good", "clock", "Earlier nights help.",
         f"After nights asleep by {_clock(target)}, readiness the next morning averaged {gap:.0f} points higher.",
-        "Compares mornings after nights asleep by your bedtime target (plus 15 minutes) with the rest, over the last 4 weeks. Shown when the gap is 5 points or more and each group has at least 5 nights.",
+        "Compares mornings after nights asleep by your bedtime guide (wake time minus your sleep goal) with the rest, over the last 4 weeks. Shown when the gap is 5 points or more and each group has at least 5 nights.",
         f"{len(early)} earlier and {len(late)} later nights.",
         note="A pattern in your own data, not proof of cause.",
     )

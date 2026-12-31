@@ -30,8 +30,10 @@ MIN_BASELINE = 5
 STAGES = {2: "deep", 3: "light", 4: "rem", 5: "awake"}
 
 # Weights, shown on the page under "Why?".
-SLEEP_WEIGHTS = {"duration": 30, "restorative": 25, "interruptions": 15, "timing": 15, "heart": 15}
-READINESS_WEIGHTS = {"sleep": 35, "resting_hr": 25, "overnight_stress": 25, "timing": 10, "load": 5}
+# Both scores rate the body, not the clock: when you slept doesn't count, only how
+# well (sleep regularity is a long-term measure on Longevity instead).
+SLEEP_WEIGHTS = {"duration": 35, "restorative": 25, "interruptions": 20, "heart": 20}
+READINESS_WEIGHTS = {"sleep": 40, "resting_hr": 25, "overnight_stress": 25, "load": 10}
 
 
 def clamp(v: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -373,9 +375,6 @@ class Calculator:
             parts["restorative"] = {"s": clamp(mine / ref), "percent": round(100 * mine)}
         if night.awake_min is not None:
             parts["interruptions"] = {"s": clamp(1 - night.awake_min / 60)}
-        target = (settings.bed_minutes + 15 - 720) % 1440  # allow 15 minutes to fall asleep
-        late = from_noon(night.bed_ts, self.tz) - target
-        parts["timing"] = {"s": clamp(1 - max(0, abs(late) - 15) / 120), "late_min": late}
         heart = []
         if night.overnight:
             o = night.overnight
@@ -405,9 +404,6 @@ class Calculator:
         if o and o["stress_avg"] is not None and base["stress"] is not None:
             diff = o["stress_avg"] - base["stress"]
             parts["overnight_stress"] = {"s": clamp(0.7 - 0.04 * diff), "value": o["stress_avg"], "diff": round(diff, 1)}
-        timing = sleep["parts"].get("timing")
-        if timing:
-            parts["timing"] = {"s": timing["s"], "late_min": timing["late_min"]}
         if prev_load is not None:
             parts["load"] = {"s": clamp(1 - max(0, prev_load - 70) / 30), "value": prev_load}
         total_w = sum(READINESS_WEIGHTS[k] for k in parts)
@@ -715,7 +711,6 @@ def readiness_summary(score: int, parts: dict[str, dict[str, Any]]) -> str:
         "sleep": "a short or broken night",
         "resting_hr": "a raised resting heart rate",
         "overnight_stress": "higher overnight stress",
-        "timing": "a later bedtime",
         "load": "yesterday's heavy load",
     }
     better = [

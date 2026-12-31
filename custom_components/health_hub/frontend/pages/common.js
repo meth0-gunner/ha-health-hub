@@ -41,7 +41,6 @@ export function readinessParts(r, night) {
   if (p.sleep) items.push(meter("Sleep", p.sleep.s, night ? `${dur(night.asleep_min)}` : `${Math.round(p.sleep.s * 100)}`, colorFor(p.sleep.s)));
   if (p.resting_hr) items.push(meter("Resting heart rate", p.resting_hr.s, `${Math.round(p.resting_hr.value)} · ${signed(p.resting_hr.diff)} bpm`, colorFor(p.resting_hr.s)));
   if (p.overnight_stress) items.push(meter("Overnight stress", p.overnight_stress.s, `${Math.round(p.overnight_stress.value)} · ${signed(p.overnight_stress.diff)}`, colorFor(p.overnight_stress.s)));
-  if (p.timing) items.push(meter("Sleep timing", p.timing.s, lateText(p.timing.late_min), colorFor(p.timing.s)));
   if (p.load) items.push(meter("Yesterday's load", p.load.s, p.load.s >= 0.99 ? "balanced" : `${p.load.value} · high`, colorFor(p.load.s)));
   return `<ul class="meters">${items.join("")}</ul>`;
 }
@@ -50,7 +49,7 @@ export function readinessWhy(app, r, base, key) {
   const parts = r ? Object.entries(r.parts).map(([k, v]) => `${PART_NAMES[k]} ${v.weight}%`).join(", ") : "";
   const missing = r ? ["resting_hr", "overnight_stress"].filter((k) => !r.parts[k]).map((k) => PART_NAMES[k].toLowerCase()) : [];
   return why(app, {
-    rule: `Health Hub's own score, comparing this morning with your previous 30 days. Parts used today: ${parts}. Each part scores 0–100%: resting heart rate and overnight stress lose points when above your usual and gain when below; sleep is last night's sleep score; timing is how close you fell asleep to your bedtime target.`,
+    rule: `Health Hub's own score, comparing this morning with your previous 30 days. Parts used today: ${parts}. Each part scores 0–100%: resting heart rate and overnight stress lose points when above your usual and gain when below; sleep is last night's sleep score; yesterday's load loses points only when it was very heavy. When you slept doesn't count, only how well.`,
     numbers: base ? `Your usual: resting heart rate ${fmt(base.rhr)} bpm${isNum(base.stress) ? `, overnight stress ${fmt(base.stress)}` : ""}.` : "",
     note: missing.length ? `Not enough band nights yet to compare ${missing.join(" and ")}; that part is left out until there are 5.` : "Overnight stress is the band's own score, which it works out from heart-rate variability, so it stands in for HRV here.",
   }, { key, center: true });

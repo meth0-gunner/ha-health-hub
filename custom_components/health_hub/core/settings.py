@@ -13,13 +13,14 @@ from typing import Any
 from .store import Store
 
 META_KEY = "settings"
+FALL_ASLEEP_MIN = 15
 
 
 @dataclass
 class Settings:
     steps_goal: int = 10000
     sleep_goal_min: int = 450  # 7h 30m asleep
-    bed_target: str = "22:45"  # in bed by
+    bed_target: str = "22:45"  # no longer set: the bedtime guide comes from wake_target and the sleep goal
     wake_target: str = "06:45"
     weight_goal_kg: float | None = None
     weight_goal_set: str | None = None  # date the goal was set (for "down since")
@@ -42,8 +43,13 @@ class Settings:
 
     @property
     def bed_minutes(self) -> int:
-        t = time.fromisoformat(self.bed_target)
-        return t.hour * 60 + t.minute
+        """The bedtime guide: in bed by wake time minus the sleep goal and 15 minutes to fall asleep."""
+        m = (self.wake_minutes - self.sleep_goal_min - FALL_ASLEEP_MIN) % 1440
+        return (round(m / 5) * 5) % 1440
+
+    @property
+    def bedtime(self) -> str:
+        return f"{self.bed_minutes // 60:02d}:{self.bed_minutes % 60:02d}"
 
     @property
     def wake_minutes(self) -> int:

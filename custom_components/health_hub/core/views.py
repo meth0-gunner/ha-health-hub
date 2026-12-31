@@ -245,7 +245,8 @@ def long_term_sleep(calc: Calculator, settings: Settings, today: date) -> dict[s
 
 
 def settings_view(settings: Settings) -> dict[str, Any]:
-    return {**asdict(settings), "effective_max_hr": settings.effective_max_hr}
+    # bed_target is now the guide worked out from the wake time and sleep goal.
+    return {**asdict(settings), "bed_target": settings.bedtime, "effective_max_hr": settings.effective_max_hr}
 
 
 def sources_view() -> dict[str, Any]:

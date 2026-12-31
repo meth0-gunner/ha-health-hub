@@ -19,7 +19,7 @@ from typing import Any
 
 from .store import IMPORT_DEVICE_ID, Store
 
-SUMMARY_VERSION = 1
+SUMMARY_VERSION = 2
 MAIN_SLEEP_MIN = 180  # a sleep this long or longer is a night, not a nap
 DAY = 86400
 
@@ -351,8 +351,8 @@ def recent_context(calc: Any, store: Store, settings: Any, today: date) -> dict[
         "goals": {
             "steps_a_day": settings.steps_goal,
             "sleep_a_night_min": settings.sleep_goal_min,
-            "in_bed_by": settings.bed_target,
-            "wake_at": settings.wake_target,
+            "usual_wake": settings.wake_target,
+            "bedtime_guide": settings.bedtime,
             "weight_kg": settings.weight_goal_kg,
             "gym_sessions_a_week": settings.gym_per_week,
             "compex_sessions_a_week": settings.compex_per_week,
@@ -386,7 +386,7 @@ ANSWER_SHAPE = {
     "suggestions": [
         {"text": "Something specific to do today or tonight, tied to an observation.", "why": "One sentence.", "sources": ["same shape as above"]}
     ],
-    "bedtime": {"suggested": "HH:MM or null", "why": "One sentence."},
+    "bedtime": {"suggested": "HH:MM or null", "why": "One sentence, from tomorrow's wake time and the sleep the data says is needed."},
     "caveats": ["Only a caveat that changes how to read today's review. Usually none."],
 }
 
@@ -409,10 +409,14 @@ artefacts; judge patterns, not one reading.
 - "fitbit_history" comes from the owner's previous Fitbit. It may overlap the \
 band's first weeks, and it is background, not today's data. Days marked source \
 "imported" also come from the Fitbit; "worn_hours" is only known for band days.
-- "readiness", "sleep_score" and "day_load" are Health Hub's own 0-100 scores \
-(readiness: sleep, resting heart rate, overnight stress, sleep timing and the \
-previous day's load against the owner's own 30-day figures). On Fitbit days they \
-are worked out from the Fitbit's figures, with fewer inputs.
+- "readiness", "sleep_score" and "day_load" are Health Hub's own 0-100 summaries, \
+rules of thumb rather than measurements (sleep score: time asleep against the \
+goal, deep and REM share, time awake, overnight heart rate and stress; readiness: \
+that sleep score, resting heart rate, overnight stress and the previous day's \
+load, against the owner's own 30-day figures). Neither scores the clock time of \
+sleep. On Fitbit days they are worked out from the Fitbit's figures, with fewer inputs.
+- "bedtime_guide" in the goals is only the usual wake time minus the sleep goal; \
+it is not a target the owner is judged against.
 - "training" lists the sessions the owner logged on the Health page; logging \
 started with the current training block, so earlier days show none.
 - Missing values (null) mean no data, not zero.
@@ -434,6 +438,21 @@ Each observation must answer "so what?" and end with an action. Two to four \
 observations at most, the most important first. If nothing stands out today, \
 say so in a sentence rather than filling space with routine figures.
 
+## Judge the body, not the scores or the clock
+- Base every judgement on the measured figures: time asleep, deep and REM, time \
+awake in the night, overnight heart rate (average and lowest), overnight stress, \
+SpO2, resting heart rate, steps and training, each against the owner's own \
+recent normal. Use the scores only as a shorthand, never as the evidence for a \
+point; if a score and the figures disagree, go with the figures.
+- Don't criticise when the owner slept or woke. Going to bed and getting up \
+earlier or later than usual is not a problem in itself, and a well-slept night \
+at a different time is a good night. Raise timing only when the data ties it to \
+a cost: less sleep than the goal, more time awake, or a higher overnight heart \
+rate or stress that night or worse figures the next day, and say which.
+- Regularity over weeks is a separate, long-term matter (it is on the Longevity \
+tab); mention it only if the last few weeks show a sustained pattern that the \
+figures connect to worse sleep.
+
 ## How to write it
 1. Judge against the owner's own recent pattern first, then population guidance.
 2. Say how sure a pattern is: how many days or nights it rests on. With only a \
@@ -452,8 +471,9 @@ evidence either.
 6. Suggestions: at most three, specific to today or tonight and tied to an \
 observation. No generic advice (drink water, get some sleep) unless the data \
 points to it.
-7. If there is a last night, suggest a bedtime for tonight with a reason, \
-otherwise set "bedtime" to null.
+7. Suggest a bedtime for tonight only when the data gives a reason (for example a \
+short night or a sleep debt to make up before an early wake), worked out from the \
+usual wake time and the sleep needed; otherwise set "bedtime" to null.
 8. Caveats only when they change how to read today's review; usually leave \
 the list empty.
 
@@ -662,7 +682,7 @@ def longevity_summary(report: dict[str, Any], settings: Any, today: date) -> dic
         "as_of": report["as_of"],
         "owner": {"age": settings.age, "sex": settings.sex, "height_cm": settings.height_cm},
         "goals": {"steps_a_day": settings.steps_goal, "sleep_minutes": settings.sleep_goal_min,
-                  "in_bed_by": settings.bed_target, "gym_per_week": settings.gym_per_week},
+                  "usual_wake": settings.wake_target, "gym_per_week": settings.gym_per_week},
         "counts": report["counts"],
         "areas": areas,
         "walk_tests": tests,

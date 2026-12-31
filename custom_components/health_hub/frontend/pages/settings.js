@@ -1,6 +1,6 @@
 // Settings: goals, targets and the figures the calculations need.
 
-import { h, isNum } from "../util.js";
+import { clock12, h, isNum } from "../util.js";
 
 export const usesPeriod = false;
 export const title = () => "Settings";
@@ -22,8 +22,7 @@ export function render(app, data) {
       <div class="settings" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
         ${field("steps_goal", "Steps a day", `type="number" min="500" max="50000" step="500" value="${s.steps_goal}"`)}
         <label>Sleep a night<span class="inline"><input name="sleep_h" type="number" min="4" max="12" value="${goal.h}" style="width:80px" aria-label="Hours"> h <input name="sleep_m" type="number" min="0" max="59" step="5" value="${goal.m}" style="width:80px" aria-label="Minutes"> m</span><span class="hint">Time asleep, not time in bed.</span></label>
-        ${field("bed_target", "In bed by", `type="time" value="${h(s.bed_target)}"`)}
-        ${field("wake_target", "Wake at", `type="time" value="${h(s.wake_target)}"`)}
+        ${field("wake_target", "Usual wake time", `type="time" value="${h(s.wake_target)}"`, `Bedtime guide: in bed by ${clock12(s.bed_target)} (wake time minus your sleep goal and 15 minutes to fall asleep). It's a guide only; scores don't count when you sleep.`)}
         ${field("weight_goal_kg", "Goal weight (kg)", `type="number" min="30" max="300" step="0.1" value="${v(s.weight_goal_kg)}"`, "Leave empty for no goal.")}
       </div>
       <h2>Training</h2>
@@ -52,7 +51,6 @@ export const actions = {
     const changes = {
       steps_goal: Number(data.steps_goal),
       sleep_goal_min: Number(data.sleep_h) * 60 + Number(data.sleep_m || 0),
-      bed_target: data.bed_target,
       wake_target: data.wake_target,
       weight_goal_kg: data.weight_goal_kg === "" ? null : Number(data.weight_goal_kg),
       gym_per_week: Number(data.gym_per_week),

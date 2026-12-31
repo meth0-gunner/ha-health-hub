@@ -3,7 +3,7 @@
 import { C, ring } from "../charts.js";
 import { clock12, dur, h, isNum, mean, num, shortDate } from "../util.js";
 import { highlights, loadReview, reviewActions, reviewCard, scoreColor, stepsRing, tile, trainingActions, trainingSection, why } from "../parts.js";
-import { energyCard, glanceCard, lastNightCard, loadCard, readinessCard, toMin } from "./common.js";
+import { energyCard, glanceCard, lastNightCard, loadCard, readinessCard } from "./common.js";
 import { dayBars, dayLine } from "./trend.js";
 
 export async function load(app) {
@@ -50,14 +50,8 @@ function sleepGoalCard(app, d) {
   const total = d.sleep.total_min;
   const night = d.sleep.night;
   const frac = s.sleep_goal_min ? total / s.sleep_goal_min : 0;
-  const off = (actual, target) => {
-    let diff = toMin(actual) - toMin(target);
-    if (diff > 720) diff -= 1440;
-    if (diff < -720) diff += 1440;
-    return Math.abs(diff) > 30;
-  };
   const times = night
-    ? `Bed ${clock12(night.bed)} <span style="color:${off(night.bed, s.bed_target) ? "var(--amber)" : "var(--muted)"}">(target ${clock12(s.bed_target)})</span> · up ${clock12(night.wake)} <span style="color:${off(night.wake, s.wake_target) ? "var(--amber)" : "var(--muted)"}">(${clock12(s.wake_target)})</span>`
+    ? `Bed ${clock12(night.bed)} · up ${clock12(night.wake)}`
     : "No night recorded";
   const naps = d.sleep.naps.length ? ` · includes ${d.sleep.naps.length === 1 ? "a nap" : `${d.sleep.naps.length} naps`}` : "";
   return `<article class="card tight" style="flex-direction:row;align-items:center;gap:20px">

@@ -3,7 +3,7 @@
 import { C } from "../charts.js";
 import { dur, h, isNum, mean, shortDate } from "../util.js";
 import { scoreColor, tile, why } from "../parts.js";
-import { PART_NAMES, lateText, readinessCard } from "./common.js";
+import { PART_NAMES, readinessCard } from "./common.js";
 import { dayBars, dayLine } from "./trend.js";
 
 export async function load(app) {
@@ -53,7 +53,6 @@ function partsCard(app, d) {
   else rows.push(["Resting heart rate", null, "Not enough days yet to know your usual (needs 5)."]);
   if (p.overnight_stress) rows.push(["Overnight stress", p.overnight_stress, `${Math.round(p.overnight_stress.value)} against your usual ${Math.round(b.stress)}: ${Math.abs(p.overnight_stress.diff) < 1 ? "about the same" : `${Math.abs(p.overnight_stress.diff).toFixed(0)} ${p.overnight_stress.diff < 0 ? "lower, which helps" : "higher, which lowers the score"}`}.`]);
   else rows.push(["Overnight stress", null, "Needs 5 nights with the band to know your usual. Until then it's left out."]);
-  if (p.timing) rows.push(["Sleep timing", p.timing, `Fell asleep ${lateText(p.timing.late_min)} against your ${app.settings.bed_target} target (allowing 15 minutes to fall asleep).`]);
   if (p.load) rows.push(["Yesterday's load", p.load, `Yesterday's load was ${p.load.value}; only loads above 70 lower readiness.`]);
   return `<article class="card" style="flex:1">
     <h2>What went into it</h2>

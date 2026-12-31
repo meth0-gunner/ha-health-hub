@@ -3,7 +3,7 @@
 import { C, area, axis, band, columns, dotLayer, dots, fill, hline, hoverable, hypnogram, legend, line, meter, rects, ring, scale, stroke, wide } from "../charts.js";
 import { addDays, clock12, clockFromNoon, dayName, dur, h, isNum, mean, num, shortDate } from "../util.js";
 import { highlights, loadReview, reviewCard, scoreColor, tile, why } from "../parts.js";
-import { PART_NAMES, addMin, colorFor, lateText, lowestHr, nightTimes, stageRows } from "./common.js";
+import { PART_NAMES, addMin, colorFor, lowestHr, nightTimes, stageRows } from "./common.js";
 import { axisLabels } from "./trend.js";
 
 let selected = null; // date of the night chosen in a period view
@@ -84,7 +84,7 @@ function tonightCard(app, t) {
     </div>
     <div class="inline" style="gap:24px;font-size:13px;color:#B8AEE0">
       <div class="stat"><span>Wind down from</span><span style="font-size:18px;font-weight:600;color:var(--text)">${clock12(t.wind_down)}</span></div>
-      <div class="stat"><span>Wake target</span><span style="font-size:18px;font-weight:600;color:var(--text)">${clock12(t.wake)}</span></div>
+      <div class="stat"><span>Usual wake</span><span style="font-size:18px;font-weight:600;color:var(--text)">${clock12(t.wake)}</span></div>
     </div>
   </article>`;
 }
@@ -121,7 +121,7 @@ function summaryTiles(app, days, debt) {
     ${tile("Average sleep score", isNum(mean(scores)) ? Math.round(mean(scores)) : "–", nights.length ? h(scoreWhy) : "", C.violet)}
     ${tile("Average sleep", dur(total), `Goal ${dur(s.sleep_goal_min)}${naps ? ` · includes ${naps} nap${naps === 1 ? "" : "s"}` : ""}`)}
     ${tile("Consistency", isNum(consistency) ? `${consistency} <span class="small muted" style="font-weight:400">/ 100</span>` : "–", isNum(spread) ? `Bedtime varied by up to ${Math.round(spread)} min` : "", isNum(consistency) && consistency < 75 ? C.amber : "")}
-    ${tile("Average bed / wake", nights.length ? `${clockFromNoon(mean(beds))} <span class="small muted" style="font-weight:400">/ ${clockFromNoon(mean(wakes))}</span>` : "–", `Targets ${clock12(s.bed_target)} / ${clock12(s.wake_target)}`)}
+    ${tile("Average bed / wake", nights.length ? `${clockFromNoon(mean(beds))} <span class="small muted" style="font-weight:400">/ ${clockFromNoon(mean(wakes))}</span>` : "–", `Guide ${clock12(s.bed_target)} / ${clock12(s.wake_target)}`)}
     ${tile("Sleep debt", dur(debt), "Last 7 days, naps included")}
     ${heartTile(app, nights)}
   </section>`;
@@ -207,7 +207,7 @@ function bedWake(app, days) {
   const labels = ["9pm", "12am", "3am", "6am", "9am"];
   return `<div style="display:grid;grid-template-columns:44px 1fr;gap:0 10px">
     <div style="display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:var(--faint);height:262px;text-align:right">${labels.map((l) => `<span>${l}</span>`).join("")}</div>
-    ${wide(W, H, inner, { height: 262, label: `Bed and wake times against the ${clock12(s.bed_target)} to ${clock12(s.wake_target)} target window` })}
+    ${wide(W, H, inner, { height: 262, label: `Bed and wake times, with the ${clock12(s.bed_target)} to ${clock12(s.wake_target)} guide shaded` })}
     <span></span><div class="xlabels" style="grid-template-columns:repeat(${days.length},minmax(0,1fr))">${days.map((d) => `<span>${days.length <= 8 ? dayName(d.date, true) : ""}</span>`).join("")}</div>
   </div>`;
 }
@@ -227,11 +227,10 @@ function nightSection(app, data) {
     parts.duration && meter("Duration", parts.duration.s, dur(night.asleep_min), C.violet),
     parts.restorative && meter("Deep and REM", parts.restorative.s, `${parts.restorative.percent}% of sleep`, colorFor(parts.restorative.s) === C.teal ? C.violet : C.amber),
     parts.interruptions && meter("Interruptions", parts.interruptions.s, `${isNum(night.awake_spells) ? night.awake_spells + " · " : ""}${dur(night.awake_min)}`, colorFor(parts.interruptions.s) === C.teal ? C.violet : C.amber),
-    parts.timing && meter("Timing", parts.timing.s, lateText(parts.timing.late_min), colorFor(parts.timing.s) === C.teal ? C.violet : C.amber),
     parts.heart && meter("Heart rate and stress", parts.heart.s, night.overnight ? `low ${night.overnight.hr_min} · ${Math.round(night.overnight.stress_avg ?? 0)}` : "", colorFor(parts.heart.s) === C.teal ? C.violet : C.amber),
   ].filter(Boolean).join("");
   const scoreWhy = why(app, {
-    rule: `Health Hub's own score out of 100: ${Object.entries(parts).map(([k, p]) => `${PART_NAMES[k].toLowerCase()} ${p.weight}%`).join(", ")}. Duration is against your goal; deep and REM against your usual share; interruptions lose points for time awake; timing against your bedtime target; heart rate and stress against your usual nights.`,
+    rule: `Health Hub's own score out of 100: ${Object.entries(parts).map(([k, p]) => `${PART_NAMES[k].toLowerCase()} ${p.weight}%`).join(", ")}. Duration is against your goal; deep and REM against your usual share; interruptions lose points for time awake; heart rate and stress against your usual nights. When you went to bed doesn't count: a good night an hour earlier or later scores the same.`,
     note: night.fitbit_score ? `Fitbit scored this night ${Math.round(night.fitbit_score)}. Fitbit's score is worked out differently, so the two don't match exactly.` : "Parts without enough data are left out and the rest re-weighted.",
   }, { key: "why-sleep-score", label: "How this score works" });
   const ox = data.oxygen;

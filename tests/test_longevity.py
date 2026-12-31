@@ -196,7 +196,8 @@ def test_walk_test_needs_weight_then_scores(store):
     fitness.log_walk_test(store, finish, 13 * 60 + 30, 150)
     tests = fitness.walk_tests(store, TZ, "male", 38)
     assert len(tests) == 1 and tests[0]["hr_from"] == "manual"
-    expect = fitness.rockport(82.0, 38 - 3 / 365.25, True, 13.5, 150)
+    years_ago = (datetime.now(TZ).date() - day).days / 365.25  # age at the test, from today's age
+    expect = fitness.rockport(82.0, 38 - years_ago, True, 13.5, 150)
     assert tests[0]["vo2max"] == round(expect, 1)
 
     r = _report(store, lambda d: RawDay(day=d, rhr=60), sex="male", age=38)
@@ -296,3 +297,61 @@ def test_longevity_body_and_blood(store):
     blood = next(a for a in r["areas"] if a["key"] == "blood")
     assert blood["rating"] == "good" and "missing" in blood["action"]
     assert r["total"] == 15
+
+
+# ------------------------------------------- scores rate the body, not the clock
+
+from custom_components.health_hub.core import insights  # noqa: E402
+from custom_components.health_hub.core.metrics import READINESS_WEIGHTS, SLEEP_WEIGHTS, Calculator  # noqa: E402
+
+
+def test_sleep_score_ignores_when_you_slept(store):
+    calc = Calculator(store, TZ)
+    settings = settings_mod.load(store)
+    base = {"restorative": 0.4, "night_hr": 55, "stress": 20}
+    day = TODAY - timedelta(days=1)
+
+    def night(shift):
+        n = _night(day, shift_min=shift)
+        n.deep_min, n.rem_min, n.awake_min = 80, 100, 20
+        n.overnight = {"hr_avg": 54, "stress_avg": 18}
+        return n
+
+    usual = calc.sleep_score(night(0), base, settings)
+    early = calc.sleep_score(night(-60), base, settings)
+    late = calc.sleep_score(night(150), base, settings)
+    assert usual["score"] == early["score"] == late["score"]
+    assert "timing" not in usual["parts"]
+    assert sum(SLEEP_WEIGHTS.values()) == 100 and sum(READINESS_WEIGHTS.values()) == 100
+    assert "timing" not in READINESS_WEIGHTS
+
+
+def test_bedtime_guide_comes_from_wake_time_and_goal(store):
+    s = settings_mod.update(store, {"wake_target": "06:30", "sleep_goal_min": 450})
+    assert s.bedtime == "22:45"  # 06:30 - 7 h 30 m - 15 min to fall asleep
+    from custom_components.health_hub.core.views import settings_view
+
+    assert settings_view(s)["bed_target"] == "22:45"
+
+
+def _days(beds, slept):
+    return [{"night": {"bed_from_noon": b, "asleep_min": m}} for b, m in zip(beds, slept, strict=True)]
+
+
+def test_shifted_routine_is_not_flagged_but_lost_sleep_is(store):
+    s = settings_mod.load(store)
+    # An hour later every night this week, same sleep: nothing to say.
+    assert insights.bedtime_drift(_days([600] * 7 + [660] * 7, [450] * 14), s) is None
+    # An hour earlier: nothing either.
+    assert insights.bedtime_drift(_days([660] * 7 + [600] * 7, [450] * 14), s) is None
+    # Later and 40 minutes shorter: flagged.
+    hit = insights.bedtime_drift(_days([600] * 7 + [660] * 7, [450] * 7 + [410] * 7), s)
+    assert hit and "costing sleep" in hit["title"]
+
+
+def test_review_prompt_judges_figures_not_scores():
+    from custom_components.health_hub.core.review import PROMPT
+
+    assert "Judge the body, not the scores or the clock" in PROMPT
+    assert "Don't criticise when the owner slept or woke" in PROMPT
+    assert "sleep timing" not in PROMPT
